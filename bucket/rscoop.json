@@ -1,7 +1,7 @@
 {
   "version": "1.12.0-fork.3",
   "description": "A desktop GUI for the Scoop package manager.",
-  "homepage": "https://github.com/AmarBego/Rscoop",
+  "homepage": "https://github.com/BoxMiao007/Rscoop",
   "license": "MIT",
   "url": "https://github.com/BoxMiao007/Rscoop/releases/download/v1.12.0-fork.3/rscoop.exe",
   "hash": "26977a6d2a3482f666e145ef4cefb7e351831e0b632d116254acfac6ab6e189d",
@@ -12,7 +12,10 @@
       "Rscoop"
     ]
   ],
-  "checkver": "github",
+  "checkver": {
+    "github": "https://github.com/BoxMiao007/Rscoop",
+    "regex": "v(\\d+(?:\\.\\d+)+-fork\\.\\d+)"
+  },
   "autoupdate": {
     "url": "https://github.com/BoxMiao007/Rscoop/releases/download/v$version/rscoop.exe"
   }
