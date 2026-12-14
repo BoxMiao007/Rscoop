@@ -4,7 +4,7 @@
   "homepage": "https://github.com/AmarBego/Rscoop",
   "license": "MIT",
   "url": "https://github.com/BoxMiao007/Rscoop/releases/download/v1.12.0-fork.3/rscoop.exe",
-  "hash": "5fade8c37d7b1f00df101e41c40157797a0076685dbb6711b3fdf5c1a17a5b90",
+  "hash": "26977a6d2a3482f666e145ef4cefb7e351831e0b632d116254acfac6ab6e189d",
   "bin": "rscoop.exe",
   "shortcuts": [
     [
