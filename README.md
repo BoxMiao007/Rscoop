@@ -24,6 +24,10 @@ A desktop app for [Scoop](https://scoop.sh). Search, install, update, and manage
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-orange)](https://v2.tauri.app)
 [![Crowdin](https://badges.crowdin.net/rscoop/localized.svg)](https://crowdin.com/project/rscoop)
 
+<a href="https://buymeacoffee.com/AmarBego">
+  <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20Development-yellow?logo=buymeacoffee" alt="Buy Me a Coffee">
+</a>
+
 </div>
 
 ---
@@ -136,6 +140,15 @@ Scoop remains the source of truth for package installs, updates, and uninstalls.
 ## Contributing
 
 Issues and PRs are welcome. See the [Developer Guide](https://amarbego.github.io/Rscoop/developer-guide.html) for local setup instructions.
+
+
+## Support Development
+
+rScoop is free, open source, and developed in my spare time.
+
+If you find it useful, consider [buying me a gorilla](https://buymeacoffee.com/AmarBego). It helps me keep maintaining the project, fixing bugs, and building new features.
+
+Thanks for your support!
 
 ## License
 
