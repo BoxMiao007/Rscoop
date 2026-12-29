@@ -15,7 +15,7 @@ use crate::operations;
 use crate::state::AppState;
 use execra::tauri::ExecraExt;
 use execra::Outcome;
-use git2::{Cred, CredentialType, FetchOptions, PushOptions, RemoteCallbacks, Repository, Signature};
+use git2::{Config, Cred, CredentialType, FetchOptions, PushOptions, RemoteCallbacks, Repository, Signature};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
@@ -423,15 +423,52 @@ fn resolve_repo(
 
 // ── Git 操作 ──────────────────────────────────────────────────────────────────
 
+/// 仅对 github.com 的 HTTP(S) 地址使用 GitHub token，避免把 token 发给其他主机。
+fn is_github_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    let Some((scheme, rest)) = lower.split_once("://") else {
+        return false;
+    };
+    if scheme != "https" && scheme != "http" {
+        return false;
+    }
+    let authority = rest.split('/').next().unwrap_or("");
+    let host_port = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
+    let host = host_port.split(':').next().unwrap_or(host_port);
+    host == "github.com" || host == "www.github.com"
+}
+
 fn remote_callbacks() -> RemoteCallbacks<'static> {
     let mut callbacks = RemoteCallbacks::new();
-    callbacks.credentials(|_url, username_from_url, allowed| {
-        if allowed.contains(CredentialType::USERNAME) {
-            Cred::username("git")
-        } else if allowed.contains(CredentialType::SSH_KEY) {
+    let mut token_tried = false;
+    let mut helper_tried = false;
+    callbacks.credentials(move |url, username_from_url, allowed| {
+        // HTTPS：优先使用 GitHub token，失败或非 GitHub 主机时回退到
+        // git 的 credential.helper（如 gh auth git-credential / store / manager）。
+        if allowed.contains(CredentialType::USER_PASS_PLAINTEXT) {
+            if !token_tried && is_github_url(url) {
+                if let Some(token) = github_token() {
+                    token_tried = true;
+                    return Cred::userpass_plaintext("x-access-token", &token);
+                }
+            }
+            if !helper_tried {
+                helper_tried = true;
+                if let Ok(config) = Config::open_default() {
+                    if let Ok(cred) = Cred::credential_helper(&config, url, username_from_url) {
+                        return Ok(cred);
+                    }
+                }
+            }
+        }
+        if allowed.contains(CredentialType::SSH_KEY) {
             Cred::ssh_key_from_agent(username_from_url.unwrap_or("git"))
-        } else {
+        } else if allowed.contains(CredentialType::USERNAME) {
+            Cred::username(username_from_url.unwrap_or("git"))
+        } else if allowed.contains(CredentialType::DEFAULT) {
             Cred::default()
+        } else {
+            Err(git2::Error::from_str("没有可用的 Git 凭据"))
         }
     });
     callbacks
@@ -641,6 +678,12 @@ fn commit_manifests(
     Ok((committed, skipped, failed))
 }
 
+/// 鉴权失败时重试没有意义，直接报错让用户检查 token / 凭据配置。
+fn is_auth_error(error: &git2::Error) -> bool {
+    error.code() == git2::ErrorCode::Auth
+        || (error.class() == git2::ErrorClass::Http && error.message().contains("401"))
+}
+
 /// 推送当前分支到 origin。失败时 fetch + rebase 后重试一次。
 fn push_to_remote(
     repo: &Repository,
@@ -660,7 +703,7 @@ fn push_to_remote(
             Ok(()) => {
                 return Ok(format!("已推送到 origin/{branch}"));
             }
-            Err(e) if attempt == 0 => {
+            Err(e) if attempt == 0 && !is_auth_error(&e) => {
                 log(&format!("首次推送失败，同步远端后重试：{e}"));
                 sync_with_remote(repo, branch, proxy)?;
             }
@@ -1005,17 +1048,31 @@ fn glob_match(pattern: &str, text: &str) -> bool {
     go(&p, &t)
 }
 
-/// GitHub token 是否已配置：环境变量或 `scoop config gh_token`。
-fn github_token_configured() -> bool {
+/// 读取 GitHub token：环境变量优先，其次 Scoop 的 `gh_token` 配置。
+fn github_token() -> Option<String> {
     for name in ["SCOOP_GH_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"] {
-        if std::env::var_os(name).is_some_and(|v| !v.is_empty()) {
-            return true;
+        if let Ok(value) = std::env::var(name) {
+            let token = value.trim();
+            if !token.is_empty() {
+                return Some(token.to_string());
+            }
         }
     }
     crate::commands::settings::read_scoop_config()
         .ok()
-        .and_then(|config| config.get("gh_token").map(|v| !v.is_null()))
-        .unwrap_or(false)
+        .and_then(|config| {
+            config
+                .get("gh_token")
+                .and_then(|value| value.as_str())
+                .map(str::trim)
+                .filter(|token| !token.is_empty())
+                .map(str::to_string)
+        })
+}
+
+/// GitHub token 是否已配置：环境变量或 `scoop config gh_token`。
+fn github_token_configured() -> bool {
+    github_token().is_some()
 }
 
 /// 定时任务：对每个开启调度的仓库依次运行 Excavator（自动推送）。
@@ -1379,6 +1436,33 @@ mod tests {
 
     fn repo_is_not_mid_rebase(repo: &Repository) -> bool {
         !repo.path().join("rebase-merge").exists() && !repo.path().join("rebase-apply").exists()
+    }
+
+    #[test]
+    fn github_url_detection_matches_only_github_hosts() {
+        assert!(is_github_url("https://github.com/BoxMiao007/boxmiao-scoop.git"));
+        assert!(is_github_url("https://user@github.com:443/a/b.git"));
+        assert!(is_github_url("http://www.github.com/a/b.git"));
+        assert!(!is_github_url("https://gitlab.com/a/b.git"));
+        assert!(!is_github_url("https://github.com.evil.example/a/b.git"));
+        assert!(!is_github_url("git@github.com:a/b.git"));
+        assert!(!is_github_url("ssh://git@github.com/a/b.git"));
+    }
+
+    #[test]
+    fn auth_error_detection_stops_retry() {
+        let unauthorized = git2::Error::new(
+            git2::ErrorCode::Auth,
+            git2::ErrorClass::Http,
+            "request failed with status code: 401; class=Http (34)",
+        );
+        assert!(is_auth_error(&unauthorized));
+        let rejected = git2::Error::new(
+            git2::ErrorCode::GenericError,
+            git2::ErrorClass::Net,
+            "cannot push because a reference that you are trying to update",
+        );
+        assert!(!is_auth_error(&rejected));
     }
 
     #[test]
