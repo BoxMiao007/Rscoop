@@ -36,6 +36,8 @@ pub enum OperationKind {
     Cleanup,
     AutoUpdate,
     Scan,
+    /// 本地 Excavator：检查清单上游版本、提交、推送（见 `excavator.rs`）。
+    Excavator,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -190,6 +192,14 @@ pub enum EnqueueAction {
         #[serde(default)]
         version: Option<String>,
     },
+    /// 本地 Excavator：对登记的维护仓库检查清单上游版本、逐个提交、可选推送。
+    Excavate {
+        repo_path: String,
+        #[serde(default)]
+        app_filter: String,
+        #[serde(default)]
+        auto_push: bool,
+    },
 }
 
 impl EnqueueAction {
@@ -210,6 +220,13 @@ impl EnqueueAction {
             EnqueueAction::Scan { package, .. } | EnqueueAction::ScanAndInstall { package, .. } => {
                 format!("Scanning {} with VirusTotal", package)
             }
+            EnqueueAction::Excavate { repo_path, .. } => {
+                let name = std::path::Path::new(repo_path)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("bucket");
+                format!("Excavator: {}", name)
+            }
         }
     }
 
@@ -224,9 +241,9 @@ impl EnqueueAction {
             EnqueueAction::Scan { .. } | EnqueueAction::ScanAndInstall { .. } => {
                 OperationKind::Scan
             }
+            EnqueueAction::Excavate { .. } => OperationKind::Excavator,
         }
     }
-
     fn package_name(&self) -> Option<String> {
         match self {
             EnqueueAction::Install { package, .. }
@@ -235,7 +252,10 @@ impl EnqueueAction {
             | EnqueueAction::ClearCache { package, .. }
             | EnqueueAction::Scan { package, .. }
             | EnqueueAction::ScanAndInstall { package, .. } => Some(package.clone()),
-            _ => None,
+            EnqueueAction::UpdateAll { .. }
+            | EnqueueAction::CleanupApps
+            | EnqueueAction::CleanupCache
+            | EnqueueAction::Excavate { .. } => None,
         }
     }
 }
@@ -1368,6 +1388,19 @@ async fn execute_action(app: &AppHandle, action: &EnqueueAction) -> Result<(), S
             // primary=Scan + chain=Install at enqueue time.
             Err("ScanAndInstall was not expanded before execution".to_string())
         }
+        EnqueueAction::Excavate {
+            repo_path,
+            app_filter,
+            auto_push,
+        } => {
+            crate::excavator::execute(
+                app.clone(),
+                repo_path.clone(),
+                app_filter.clone(),
+                *auto_push,
+            )
+            .await
+        }
     }
 }
 
@@ -1448,6 +1481,10 @@ async fn run_post_hooks(app: &AppHandle, pending: &PendingOp, result: &Result<()
         }
         EnqueueAction::CleanupApps if result.is_ok() => {
             invalidate_installed_cache(state.clone()).await;
+        }
+        // 推送成功后可能同步了已安装的 bucket，刷新清单缓存让搜索看到新版本。
+        EnqueueAction::Excavate { .. } if result.is_ok() => {
+            invalidate_manifest_cache(&state.scoop_path()).await;
         }
         _ => {}
     }

@@ -26,6 +26,10 @@ enum SchedulerRun {
 pub fn start_background_tasks(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
+            // Excavator has its own interval/repo set, so it is polled on every
+            // wake-up regardless of whether bucket auto-update is due.
+            crate::excavator::scheduler_tick(&app).await;
+
             let interval_raw = read_config_string(&app, INTERVAL_KEY, "off");
             let interval_secs = match parse_auto_update_interval(&interval_raw) {
                 AutoUpdateInterval::Every(seconds) => seconds,
@@ -272,6 +276,16 @@ fn parse_auto_update_interval(raw: &str) -> AutoUpdateInterval {
         numeric => parse_positive_seconds(numeric)
             .map(AutoUpdateInterval::Every)
             .unwrap_or(AutoUpdateInterval::Off),
+    }
+}
+
+/// Parse the shared interval vocabulary (`1h`/`6h`/`24h`/`7d`/`custom:N`/
+/// bare seconds) into seconds. `None` means off or invalid. Used by every
+/// scheduler that reuses the bucket auto-update interval format.
+pub(crate) fn parse_interval_secs(raw: &str) -> Option<u64> {
+    match parse_auto_update_interval(raw) {
+        AutoUpdateInterval::Every(secs) => Some(secs),
+        AutoUpdateInterval::Off => None,
     }
 }
 

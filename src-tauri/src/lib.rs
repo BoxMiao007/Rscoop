@@ -1,6 +1,7 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 mod cold_start;
 mod commands;
+mod excavator;
 mod icons;
 #[cfg(windows)]
 mod launch;
@@ -318,6 +319,16 @@ pub fn run() {
             commands::bucket::get_buckets,
             commands::bucket::get_bucket_info,
             commands::bucket::get_bucket_manifests,
+            excavator::excavator_list_repos,
+            excavator::excavator_list_status,
+            excavator::excavator_add_repo,
+            excavator::excavator_remove_repo,
+            excavator::excavator_set_repo_schedule,
+            excavator::excavator_get_auto_push,
+            excavator::excavator_set_auto_push,
+            excavator::excavator_get_interval,
+            excavator::excavator_set_interval,
+            excavator::excavator_push_repo,
             commands::bucket_install::install_bucket,
             commands::bucket_install::validate_bucket_install,
             commands::bucket_install::update_bucket,

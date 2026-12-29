@@ -4,7 +4,7 @@
 //! helpers that the rest of the app uses to create proxy-aware HTTP clients,
 //! git2 fetch options, and environment variables for child processes.
 
-use git2::{FetchOptions, ProxyOptions};
+use git2::{FetchOptions, ProxyOptions, PushOptions};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -355,6 +355,27 @@ pub fn apply_proxy_to_fetch_options<'cb>(config: &ProxyConfig, fetch_opts: &mut 
         ProxyMode::None => {
             // Default `ProxyOptions` performs no proxy detection.
         }
+    }
+}
+
+/// Apply the given proxy configuration to a `git2::PushOptions`.
+/// Push uses the same transport as fetch, so the proxy resolution is shared.
+pub fn apply_proxy_to_push_options<'cb>(config: &ProxyConfig, push_opts: &mut PushOptions<'cb>) {
+    match config.mode {
+        ProxyMode::System => {
+            let mut proxy = ProxyOptions::new();
+            proxy.auto();
+            push_opts.proxy_options(proxy);
+        }
+        ProxyMode::Custom => {
+            let url = config.url.trim();
+            if !url.is_empty() {
+                let mut proxy = ProxyOptions::new();
+                proxy.url(url);
+                push_opts.proxy_options(proxy);
+            }
+        }
+        ProxyMode::None => {}
     }
 }
 

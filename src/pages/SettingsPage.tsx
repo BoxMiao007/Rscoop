@@ -10,6 +10,7 @@ import AboutSection, { type AboutSectionRef } from "../components/page/settings/
 import DebugSettings from "../components/page/settings/DebugSettings";
 import AutoCleanupSettings from "../components/page/settings/AutoCleanupSettings";
 import BucketAutoUpdateSettings from "../components/page/settings/BucketAutoUpdateSettings";
+import ExcavatorSettings from "../components/page/settings/ExcavatorSettings";
 import OperationSettings from "../components/page/settings/OperationSettings";
 import StartupSettings from "../components/page/settings/StartupSettings";
 import ThemeSettings from "../components/page/settings/ThemeSettings";
@@ -133,6 +134,7 @@ function SettingsPage(props: SettingsPageProps) {
                             <AutoCleanupSettings />
                             <OperationSettings />
                             <BucketAutoUpdateSettings />
+                            <ExcavatorSettings />
                         </div>
                     </Show>
 

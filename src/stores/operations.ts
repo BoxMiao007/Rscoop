@@ -57,7 +57,8 @@ export type OperationKind =
   | "clear-cache"
   | "cleanup"
   | "auto-update"
-  | "scan";
+  | "scan"
+  | "excavator";
 
 export interface Operation {
   id: string;
@@ -279,6 +280,7 @@ function createOperationsStore() {
     | { type: "update"; package: string }
     | { type: "update-all"; packages: string[] }
     | { type: "uninstall"; package: string; bucket: string; auto_clear_cache: boolean }
+    | { type: "excavate"; repo_path: string; app_filter: string; auto_push: boolean }
     | { type: "cleanup-apps" | "cleanup-cache" };
 
   async function enqueue(action: EnqueueAction): Promise<string | null> {
@@ -399,6 +401,17 @@ function createOperationsStore() {
     await enqueue({ type: action });
   }
 
+  /// 本地运行 Excavator 工作流。`appFilter` 为空表示检查该仓库全部清单；
+  /// `autoPush` 为 false 时由后端读取「完成后自动推送」设置。
+  async function queueExcavator(repoPath: string, appFilter = "", autoPush = false) {
+    return await enqueue({
+      type: "excavate",
+      repo_path: repoPath,
+      app_filter: appFilter,
+      auto_push: autoPush,
+    });
+  }
+
   function close(_wasSuccess: boolean) {
     setCurrent(null);
     setIsMinimized(false);
@@ -442,6 +455,7 @@ function createOperationsStore() {
     queueUpdateAll,
     queueUninstall,
     queueGenericOperation,
+    queueExcavator,
     handleInstallConfirm,
     runPendingChain,
     close,

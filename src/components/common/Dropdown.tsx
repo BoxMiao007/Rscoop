@@ -89,6 +89,8 @@ interface DropdownItemProps {
   /** Highlight as currently-selected (e.g. in a filter list). */
   active?: boolean;
   disabled?: boolean;
+  /** 置灰但仍可点击（例如需要弹窗解释为何不可用）。 */
+  dimmed?: boolean;
   /** Destructive action: red text. */
   destructive?: boolean;
   /** Optional icon rendered to the left of the label. */
@@ -108,10 +110,12 @@ export function DropdownItem(props: DropdownItemProps) {
       <button
         type="button"
         disabled={props.disabled}
+        aria-disabled={props.dimmed || undefined}
         classList={{
           "bg-primary/15 text-primary font-medium": !!props.active,
           "text-error": !!props.destructive && !props.active,
           "btn-disabled cursor-not-allowed": !!props.disabled,
+          "opacity-50": !!props.dimmed && !props.disabled,
         }}
         onClick={(e) => {
           if (props.disabled) return;

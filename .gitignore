@@ -4,6 +4,7 @@ dist
 .prototools
 storybook-static
 src-tauri/target-test/
+.agent-output/
 
 # Sensitive files
 .env

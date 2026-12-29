@@ -1,4 +1,4 @@
-import { Show, createSignal, createMemo } from "solid-js";
+import { Show, createSignal, createMemo, onMount } from "solid-js";
 import { Package, Search } from "lucide-solid";
 import PackageInfoModal from "../components/PackageInfoModal";
 import ScoopStatusModal from "../components/ScoopStatusModal";
@@ -7,7 +7,10 @@ import installedPackagesStore from "../stores/installedPackagesStore";
 import InstalledPageHeader from "../components/page/installed/InstalledPageHeader";
 import PackageListView from "../components/page/installed/PackageListView";
 import PackageGridView from "../components/page/installed/PackageGridView";
-import type { View } from "../types/scoop";
+import { ExcavatorUnlinkedModal } from "../components/ExcavatorModals";
+import operationsStore from "../stores/operations";
+import excavatorStore from "../stores/excavator";
+import type { ScoopPackage, View } from "../types/scoop";
 import { useI18n } from "../i18n";
 
 interface InstalledPageProps {
@@ -60,6 +63,23 @@ function InstalledPage(props: InstalledPageProps) {
 
   const [searchQuery, setSearchQuery] = createSignal("");
   const [showStatusModal, setShowStatusModal] = createSignal(false);
+  const [unlinkedBucket, setUnlinkedBucket] = createSignal<string | null>(null);
+
+  onMount(() => {
+    void excavatorStore.refresh();
+  });
+
+  const isBucketLinked = (bucketName: string) => !!excavatorStore.repoForBucket(bucketName);
+
+  const handleExcavator = (pkg: ScoopPackage) => {
+    const repo = excavatorStore.repoForBucket(pkg.source);
+    if (repo) {
+      // 软件包入口不弹窗，直接对整个 bucket 运行 Excavator。
+      void operationsStore.queueExcavator(repo.path, "");
+    } else {
+      setUnlinkedBucket(pkg.source);
+    }
+  };
 
   const handleCheckStatus = async (): Promise<void> => {
     const status = await checkScoopStatus();
@@ -156,6 +176,8 @@ function InstalledPage(props: InstalledPageProps) {
             onUnhold={handleUnhold}
             onSwitchVersion={handleSwitchVersion}
             onUninstall={handleUninstall}
+            onExcavator={handleExcavator}
+            isBucketLinked={isBucketLinked}
             operatingOn={operatingOn}
             isPackageVersioned={isPackageVersioned}
           />}
@@ -172,6 +194,8 @@ function InstalledPage(props: InstalledPageProps) {
             onUnhold={handleUnhold}
             onSwitchVersion={handleSwitchVersion}
             onUninstall={handleUninstall}
+            onExcavator={handleExcavator}
+            isBucketLinked={isBucketLinked}
             operatingOn={operatingOn}
             isPackageVersioned={isPackageVersioned}
           />
@@ -200,6 +224,11 @@ function InstalledPage(props: InstalledPageProps) {
         loading={statusLoading()}
         error={statusError()}
         onNavigate={props.onNavigate}
+      />
+      <ExcavatorUnlinkedModal
+        isOpen={!!unlinkedBucket()}
+        bucketName={unlinkedBucket() ?? undefined}
+        onClose={() => setUnlinkedBucket(null)}
       />
     </div>
   );
