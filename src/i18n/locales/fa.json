@@ -608,6 +608,7 @@
   "excavator.autoPushOff": "تنظیم: فقط کامیت محلی؛ پس از بررسی دستی ارسال کنید.",
   "excavator.unlinkedTitle": "مخزن Excavator ثبت نشده",
   "excavator.unlinkedBody": "برای bucket «{bucket}» مخزن Excavator ثبت نشده است. ابتدا پوشه کلون محلی آن را در تنظیمات › خودکارسازی › Excavator اضافه کنید.",
+  "excavator.noRepoBody": "هنوز مخزن Excavator ثبت نشده است. ابتدا پوشه کلون محلی مخزنی که نگهداری می‌کنید را در تنظیمات › خودکارسازی › Excavator اضافه کنید.",
   "excavator.goToSettings": "باز کردن تنظیمات",
   "excavator.linkedRepo": "مخزن Excavator",
   "excavator.linkedBucket": "bucket مرتبط: {bucket}",

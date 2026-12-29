@@ -7,10 +7,9 @@ import installedPackagesStore from "../stores/installedPackagesStore";
 import InstalledPageHeader from "../components/page/installed/InstalledPageHeader";
 import PackageListView from "../components/page/installed/PackageListView";
 import PackageGridView from "../components/page/installed/PackageGridView";
-import { ExcavatorUnlinkedModal } from "../components/ExcavatorModals";
-import operationsStore from "../stores/operations";
+import { ExcavatorRunModal, ExcavatorUnlinkedModal } from "../components/ExcavatorModals";
 import excavatorStore from "../stores/excavator";
-import type { ScoopPackage, View } from "../types/scoop";
+import type { View } from "../types/scoop";
 import { useI18n } from "../i18n";
 
 interface InstalledPageProps {
@@ -63,21 +62,23 @@ function InstalledPage(props: InstalledPageProps) {
 
   const [searchQuery, setSearchQuery] = createSignal("");
   const [showStatusModal, setShowStatusModal] = createSignal(false);
-  const [unlinkedBucket, setUnlinkedBucket] = createSignal<string | null>(null);
+  const [showExcavatorRun, setShowExcavatorRun] = createSignal(false);
+  const [showNoRepo, setShowNoRepo] = createSignal(false);
 
   onMount(() => {
     void excavatorStore.refresh();
+    void excavatorStore.loadConfig();
   });
 
-  const isBucketLinked = (bucketName: string) => !!excavatorStore.repoForBucket(bucketName);
+  const availableRepos = () =>
+    excavatorStore.statuses().filter((repo) => repo.valid && !repo.error);
 
-  const handleExcavator = (pkg: ScoopPackage) => {
-    const repo = excavatorStore.repoForBucket(pkg.source);
-    if (repo) {
-      // 软件包入口不弹窗，直接对整个 bucket 运行 Excavator。
-      void operationsStore.queueExcavator(repo.path, "");
+  // 软件包页的入口是全局的：打开运行弹窗后选择要检查的已登记仓库。
+  const handleExcavator = () => {
+    if (availableRepos().length === 0) {
+      setShowNoRepo(true);
     } else {
-      setUnlinkedBucket(pkg.source);
+      setShowExcavatorRun(true);
     }
   };
 
@@ -100,6 +101,7 @@ function InstalledPage(props: InstalledPageProps) {
       <InstalledPageHeader
         updatableCount={updatableCount}
         onUpdateAll={handleUpdateAll}
+        onExcavator={handleExcavator}
         onCheckStatus={handleCheckStatus}
         statusLoading={statusLoading}
         scoopStatus={scoopStatus}
@@ -176,8 +178,6 @@ function InstalledPage(props: InstalledPageProps) {
             onUnhold={handleUnhold}
             onSwitchVersion={handleSwitchVersion}
             onUninstall={handleUninstall}
-            onExcavator={handleExcavator}
-            isBucketLinked={isBucketLinked}
             operatingOn={operatingOn}
             isPackageVersioned={isPackageVersioned}
           />}
@@ -194,8 +194,6 @@ function InstalledPage(props: InstalledPageProps) {
             onUnhold={handleUnhold}
             onSwitchVersion={handleSwitchVersion}
             onUninstall={handleUninstall}
-            onExcavator={handleExcavator}
-            isBucketLinked={isBucketLinked}
             operatingOn={operatingOn}
             isPackageVersioned={isPackageVersioned}
           />
@@ -225,10 +223,14 @@ function InstalledPage(props: InstalledPageProps) {
         error={statusError()}
         onNavigate={props.onNavigate}
       />
+      <ExcavatorRunModal
+        isOpen={showExcavatorRun()}
+        repos={availableRepos()}
+        onClose={() => setShowExcavatorRun(false)}
+      />
       <ExcavatorUnlinkedModal
-        isOpen={!!unlinkedBucket()}
-        bucketName={unlinkedBucket() ?? undefined}
-        onClose={() => setUnlinkedBucket(null)}
+        isOpen={showNoRepo()}
+        onClose={() => setShowNoRepo(false)}
       />
     </div>
   );

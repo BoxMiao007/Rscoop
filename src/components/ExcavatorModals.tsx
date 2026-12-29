@@ -1,4 +1,4 @@
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { Pickaxe, Settings2 } from "lucide-solid";
 import Modal from "./common/Modal";
 import { useI18n } from "../i18n";
@@ -8,21 +8,37 @@ import { navigateToSettingsTab } from "../utils/navigation";
 
 interface ExcavatorRunModalProps {
   isOpen: boolean;
-  repo: ExcavatorRepoStatus | null;
+  /** 固定运行某个仓库（来自 Bucket 详情）。 */
+  repo?: ExcavatorRepoStatus | null;
+  /** 全局入口传入可选择的仓库；多于一个时显示选择器。 */
+  repos?: ExcavatorRepoStatus[];
   onClose: () => void;
 }
 
-/// 手动触发 Excavator 的确认/过滤弹窗（来自 Bucket 详情与设置页）。
+/// 手动触发 Excavator 的确认/过滤弹窗（来自 Bucket 详情与软件包页全局入口）。
 export function ExcavatorRunModal(props: ExcavatorRunModalProps) {
   const { t } = useI18n();
   const [filter, setFilter] = createSignal("");
+  const [selectedPath, setSelectedPath] = createSignal("");
 
-  createEffect(() => {
-    if (props.isOpen) setFilter("");
+  const candidates = () => props.repos ?? (props.repo ? [props.repo] : []);
+  const activeRepo = () => {
+    const list = candidates();
+    if (list.length === 0) return null;
+    if (props.repo && !props.repos) return props.repo;
+    return list.find((r) => r.path === selectedPath()) ?? list[0];
+  };
+
+  createEffect((wasOpen: boolean | undefined) => {
+    if (props.isOpen && !wasOpen) {
+      setFilter("");
+      setSelectedPath(candidates()[0]?.path ?? "");
+    }
+    return props.isOpen;
   });
 
   const handleRun = () => {
-    const repo = props.repo;
+    const repo = activeRepo();
     if (!repo) return;
     void operationsStore.queueExcavator(repo.path, filter().trim());
     props.onClose();
@@ -30,7 +46,7 @@ export function ExcavatorRunModal(props: ExcavatorRunModalProps) {
 
   return (
     <Modal
-      isOpen={props.isOpen && !!props.repo}
+      isOpen={props.isOpen && candidates().length > 0}
       onClose={props.onClose}
       title={t("excavator.runTitle")}
       size="medium"
@@ -42,7 +58,7 @@ export function ExcavatorRunModal(props: ExcavatorRunModalProps) {
           <button
             type="button"
             class="btn btn-primary"
-            disabled={!props.repo?.valid || !!props.repo?.error}
+            disabled={!activeRepo()?.valid || !!activeRepo()?.error}
             onClick={handleRun}
           >
             <Pickaxe class="w-4 h-4" aria-hidden="true" />
@@ -52,7 +68,28 @@ export function ExcavatorRunModal(props: ExcavatorRunModalProps) {
       }
     >
       <div class="space-y-4 text-sm">
-        <Show when={props.repo}>
+        <Show when={props.repos && props.repos.length > 1}>
+          <div class="form-control">
+            <label for="excavator-repo-select" class="label px-0 pb-1">
+              <span class="label-text text-sm">{t("excavator.linkedRepo")}</span>
+            </label>
+            <select
+              id="excavator-repo-select"
+              class="select select-bordered select-sm w-full"
+              value={selectedPath()}
+              onChange={(e) => setSelectedPath(e.currentTarget.value)}
+            >
+              <For each={props.repos}>
+                {(item) => (
+                  <option value={item.path}>
+                    {item.bucket ? `${item.label} · ${item.bucket}` : item.label}
+                  </option>
+                )}
+              </For>
+            </select>
+          </div>
+        </Show>
+        <Show when={activeRepo()}>
           {(repo) => (
             <div class="rounded-lg bg-base-100 p-3 space-y-1">
               <div class="flex items-center gap-2 font-medium">
@@ -134,7 +171,9 @@ export function ExcavatorUnlinkedModal(props: ExcavatorUnlinkedModalProps) {
       }
     >
       <p class="text-sm">
-        {t("excavator.unlinkedBody", { bucket: props.bucketName || t("common.unknown") })}
+        {props.bucketName
+          ? t("excavator.unlinkedBody", { bucket: props.bucketName })
+          : t("excavator.noRepoBody")}
       </p>
     </Modal>
   );

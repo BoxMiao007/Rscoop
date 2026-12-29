@@ -608,6 +608,7 @@
   "excavator.autoPushOff": "Einstellung: nur lokal committen; nach Prüfung manuell pushen.",
   "excavator.unlinkedTitle": "Kein Excavator-Repository",
   "excavator.unlinkedBody": "Für Bucket \"{bucket}\" ist kein Excavator-Repository registriert. Füge zuerst sein lokales Clone-Verzeichnis unter Einstellungen › Automatisierung › Excavator hinzu.",
+  "excavator.noRepoBody": "Noch kein Excavator-Repository registriert. Füge zuerst das lokale Clone-Verzeichnis eines von dir gepflegten Repositorys unter Einstellungen › Automatisierung › Excavator hinzu.",
   "excavator.goToSettings": "Einstellungen öffnen",
   "excavator.linkedRepo": "Excavator-Repository",
   "excavator.linkedBucket": "Verknüpfter Bucket: {bucket}",

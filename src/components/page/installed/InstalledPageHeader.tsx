@@ -1,6 +1,6 @@
 import { For, Show, type Accessor, type Setter, createSignal, createEffect, onMount, onCleanup } from "solid-js";
 import {
-  Funnel, LayoutGrid, List, CircleArrowUp, Search, X, CircleCheckBig, CircleAlert, Activity
+  Funnel, LayoutGrid, List, CircleArrowUp, Search, X, CircleCheckBig, CircleAlert, Activity, Pickaxe
 } from 'lucide-solid';
 import { useI18n } from "../../../i18n";
 import { FOCUS_SEARCH_EVENT } from "../../../utils/shortcuts";
@@ -10,6 +10,7 @@ import { Dropdown, DropdownItem, DropdownTitle } from "../../common/Dropdown";
 interface InstalledPageHeaderProps {
   updatableCount: Accessor<number>;
   onUpdateAll: () => void;
+  onExcavator?: () => void;
   onCheckStatus?: () => void;
   statusLoading?: Accessor<boolean>;
   scoopStatus?: Accessor<ScoopStatus | null>;
@@ -121,6 +122,19 @@ function InstalledPageHeader(props: InstalledPageHeaderProps) {
           >
             <Search class="w-5 h-5" />
           </button>
+
+          {/* Excavator Button — global upstream version check for registered repositories */}
+          <Show when={props.onExcavator}>
+            <button
+              type="button"
+              class="btn btn-ghost btn-circle tooltip tooltip-bottom"
+              data-tip={t("excavator.menuItem")}
+              aria-label={t("excavator.menuItem")}
+              onClick={() => props.onExcavator?.()}
+            >
+              <Pickaxe class="w-5 h-5" />
+            </button>
+          </Show>
 
           {/* Status Button — always visible: it refreshes buckets and the update list,
               so newer versions can still be discovered while updates are pending. */}

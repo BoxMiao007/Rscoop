@@ -642,6 +642,7 @@
   "excavator.autoPushOff": "Настройка: только локальные коммиты; push вручную после проверки.",
   "excavator.unlinkedTitle": "Нет репозитория Excavator",
   "excavator.unlinkedBody": "Для bucket \"{bucket}\" не зарегистрирован репозиторий Excavator. Сначала добавьте каталог локального клона в Настройки › Автоматизация › Excavator.",
+  "excavator.noRepoBody": "Репозиторий Excavator ещё не зарегистрирован. Сначала добавьте каталог локального клона репозитория, который вы поддерживаете, в Настройки › Автоматизация › Excavator.",
   "excavator.goToSettings": "Открыть настройки",
   "excavator.linkedRepo": "Репозиторий Excavator",
   "excavator.linkedBucket": "Связанный bucket: {bucket}",

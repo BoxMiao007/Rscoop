@@ -684,6 +684,7 @@
   "excavator.autoPushOff": "Setting: commit locally only; push manually after review.",
   "excavator.unlinkedTitle": "No Excavator repository",
   "excavator.unlinkedBody": "Bucket \"{bucket}\" has no registered Excavator repository. Add its local clone directory in Settings › Automation › Excavator first.",
+  "excavator.noRepoBody": "No Excavator repository registered yet. Add the local clone directory of a repository you maintain in Settings › Automation › Excavator first.",
   "excavator.goToSettings": "Open settings",
   "excavator.linkedRepo": "Excavator repository",
   "excavator.linkedBucket": "Linked bucket: {bucket}",

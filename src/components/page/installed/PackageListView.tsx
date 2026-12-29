@@ -1,6 +1,6 @@
 import { For, Show, type Accessor } from "solid-js";
 import {
-  Ellipsis, CircleArrowUp, Trash2, ArrowUp, ArrowDown, Lock, LockOpen, RefreshCw, Pickaxe
+  Ellipsis, CircleArrowUp, Trash2, ArrowUp, ArrowDown, Lock, LockOpen, RefreshCw
 } from 'lucide-solid';
 import type { DisplayPackage } from "../../../stores/installedPackagesStore";
 import type { ScoopPackage } from "../../../types/scoop";
@@ -23,8 +23,6 @@ interface PackageListViewProps {
   onUnhold: (pkgName: string) => void;
   onSwitchVersion: (pkgName: string, version: string) => void;
   onUninstall: (pkg: ScoopPackage) => void;
-  onExcavator: (pkg: ScoopPackage) => void;
-  isBucketLinked: (bucketName: string) => boolean;
   operatingOn: Accessor<string | null>;
   isPackageVersioned: (packageName: string) => boolean;
 }
@@ -144,13 +142,6 @@ function PackageListView(props: PackageListViewProps) {
                         {t("installed.switchVersion")}
                       </DropdownItem>
                     </Show>
-                    <DropdownItem
-                      icon={<Pickaxe class="w-4 h-4" />}
-                      dimmed={!props.isBucketLinked(pkg.source)}
-                      onClick={() => props.onExcavator(pkg)}
-                    >
-                      {t("excavator.menuItem")}
-                    </DropdownItem>
                     <DropdownItem destructive icon={<Trash2 class="w-4 h-4" />} onClick={() => props.onUninstall(pkg)}>
                       {t("common.uninstall")}
                     </DropdownItem>

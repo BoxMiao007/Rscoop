@@ -627,6 +627,7 @@
   "excavator.autoPushOff": "当前设置：仅本地提交，确认后手动推送。",
   "excavator.unlinkedTitle": "未登记维护仓库",
   "excavator.unlinkedBody": "Bucket「{bucket}」还没有登记对应的维护仓库。请先在 设置 › 自动化 › Excavator 中添加该 bucket 的本地克隆目录。",
+  "excavator.noRepoBody": "还没有登记 Excavator 维护仓库。请先在 设置 › 自动化 › Excavator 中添加要维护的本地仓库克隆目录。",
   "excavator.goToSettings": "前往设置",
   "excavator.linkedRepo": "Excavator 维护仓库",
   "excavator.linkedBucket": "关联 bucket：{bucket}",

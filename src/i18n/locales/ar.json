@@ -608,6 +608,7 @@
   "excavator.autoPushOff": "الإعداد: الالتزام محليًا فقط؛ ادفع يدويًا بعد المراجعة.",
   "excavator.unlinkedTitle": "لا يوجد مستودع Excavator",
   "excavator.unlinkedBody": "لا يوجد مستودع Excavator مسجّل للـ bucket «{bucket}». أضف مجلد النسخة المحلية أولًا في الإعدادات › التشغيل التلقائي › Excavator.",
+  "excavator.noRepoBody": "لم يتم تسجيل مستودع Excavator بعد. أضف أولًا مجلد النسخة المحلية لمستودع تديره في الإعدادات › التشغيل التلقائي › Excavator.",
   "excavator.goToSettings": "فتح الإعدادات",
   "excavator.linkedRepo": "مستودع Excavator",
   "excavator.linkedBucket": "الـ bucket المرتبط: {bucket}",
