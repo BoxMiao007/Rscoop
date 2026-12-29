@@ -1,10 +1,10 @@
 {
-  "version": "1.12.0-fork.5",
+  "version": "1.12.0-fork.6",
   "description": "A desktop GUI for the Scoop package manager.",
   "homepage": "https://github.com/BoxMiao007/Rscoop",
   "license": "MIT",
-  "url": "https://github.com/BoxMiao007/Rscoop/releases/download/v1.12.0-fork.5/rscoop.exe",
-  "hash": "a43f0b44ff3ed91cbe9d42f1a418582a7122af6374d6f0a6dfbd1874e9fddc46",
+  "url": "https://github.com/BoxMiao007/Rscoop/releases/download/v1.12.0-fork.6/rscoop.exe",
+  "hash": "2cb9084bb669fc90079d4c1862cf52476d86e261d4a64c6cb5e63a508e3e1fb6",
   "bin": "rscoop.exe",
   "shortcuts": [
     [
