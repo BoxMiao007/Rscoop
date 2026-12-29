@@ -30,6 +30,10 @@ const phaseLabelKeys: Record<string, string> = {
   updating: "operation.phase.updating",
   uninstalling: "operation.phase.uninstalling",
   verifying: "operation.phase.verifying",
+  syncing: "operation.phase.syncing",
+  checking: "operation.phase.checking",
+  committing: "operation.phase.committing",
+  pushing: "operation.phase.pushing",
   updating_buckets: "operation.phase.updatingBuckets",
   running_hook: "operation.phase.runningHook",
 };

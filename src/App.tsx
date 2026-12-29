@@ -23,6 +23,7 @@ import installedPackagesStore from "./stores/installedPackagesStore";
 import settingsStore from "./stores/settings";
 import { getErrorMessage } from "./utils/errors";
 import { FOCUS_SEARCH_EVENT, isEditableElement, isModalOpen } from "./utils/shortcuts";
+import { NAVIGATE_SETTINGS_EVENT } from "./utils/navigation";
 
 function App() {
     // Initialize with the user's default launch page (do not persist view across sessions)
@@ -127,6 +128,14 @@ function App() {
 
     onMount(async () => {
         document.addEventListener("keydown", handleGlobalShortcuts);
+
+        // 跨页面请求跳转到设置页指定标签（如 Excavator 未关联提示）。
+        const handleNavigateSettings = (event: Event) => {
+            const tab = (event as CustomEvent<string>).detail;
+            setView("settings");
+            if (typeof tab === "string" && tab) setPendingSettingsTab(tab);
+        };
+        window.addEventListener(NAVIGATE_SETTINGS_EVENT, handleNavigateSettings);
 
         // Check if installed via Scoop
         try {
@@ -266,6 +275,7 @@ function App() {
         return () => {
             clearTimeout(timeoutId);
             document.removeEventListener("keydown", handleGlobalShortcuts);
+            window.removeEventListener(NAVIGATE_SETTINGS_EVENT, handleNavigateSettings);
             cleanup();
         };
     });

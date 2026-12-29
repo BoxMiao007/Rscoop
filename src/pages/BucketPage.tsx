@@ -4,6 +4,7 @@ import { FOCUS_SEARCH_EVENT } from "../utils/shortcuts";
 import { useBuckets, type BucketInfo } from "../hooks/useBuckets";
 import { usePackageInfo } from "../hooks/usePackageInfo";
 import operationsStore from "../stores/operations";
+import excavatorStore from "../stores/excavator";
 import type { ScoopPackage } from "../types/scoop";
 import BucketInfoModal from "../components/BucketInfoModal";
 import PackageInfoModal from "../components/PackageInfoModal";
@@ -81,6 +82,7 @@ function BucketPage() {
   const handleViewBucket = async (bucket: BucketInfo) => {
     setSelectedBucket(bucket);
     setSelectedBucketDescription(undefined); // Clear description for regular buckets
+    void excavatorStore.refresh();
     setManifestsLoading(true);
     const bucketManifests = await getBucketManifests(bucket.name);
     setManifests(bucketManifests);

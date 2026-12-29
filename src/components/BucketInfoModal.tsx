@@ -6,13 +6,15 @@ import hljs from 'highlight.js/lib/core';
 
 import bash from 'highlight.js/lib/languages/bash';
 import json from 'highlight.js/lib/languages/json';
-import { Ellipsis, GitBranch, ExternalLink, Download, Trash2, LoaderCircle } from "lucide-solid";
+import { Ellipsis, GitBranch, ExternalLink, Download, Trash2, LoaderCircle, Pickaxe, CircleArrowUp } from "lucide-solid";
 import { invoke } from "@tauri-apps/api/core";
 import Modal from "./common/Modal";
 import { Dropdown, DropdownItem } from "./common/Dropdown";
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useI18n } from "../i18n";
 import { getErrorMessage } from "../utils/errors";
+import excavatorStore from "../stores/excavator";
+import { ExcavatorRunModal, ExcavatorUnlinkedModal } from "./ExcavatorModals";
 
 hljs.registerLanguage('bash', bash);
 hljs.registerLanguage('json', json);
@@ -94,9 +96,38 @@ function BucketInfoModal(props: BucketInfoModalProps) {
   const { t } = useI18n();
   const bucketInstall = useBucketInstall();
   const [operationError, setOperationError] = createSignal<string | null>(null);
+  const [showExcavatorRun, setShowExcavatorRun] = createSignal(false);
+  const [showExcavatorUnlinked, setShowExcavatorUnlinked] = createSignal(false);
+  const [pushing, setPushing] = createSignal(false);
 
   const bucketName = () => props.bucket?.name || props.searchBucket?.name || '';
   const isExternalBucket = () => !props.bucket && !!props.searchBucket;
+
+  // 与已安装 bucket 关联的维护仓库（origin 相同），没有则为 undefined。
+  const linkedRepo = () => (props.bucket ? excavatorStore.repoForBucket(props.bucket.name) : undefined);
+
+  const handleExcavatorClick = () => {
+    if (linkedRepo()) {
+      setShowExcavatorRun(true);
+    } else {
+      setShowExcavatorUnlinked(true);
+    }
+  };
+
+  const handlePush = async () => {
+    const repo = linkedRepo();
+    if (!repo || pushing()) return;
+    setOperationError(null);
+    setPushing(true);
+    try {
+      await invoke<string>("excavator_push_repo", { repoPath: repo.path });
+      await excavatorStore.refresh();
+    } catch (error) {
+      setOperationError(getErrorMessage(error, t("common.unknownError")));
+    } finally {
+      setPushing(false);
+    }
+  };
 
   // Properly check if bucket is installed
   const isInstalled = () => {
@@ -273,6 +304,12 @@ function BucketInfoModal(props: BucketInfoModalProps) {
 
   const footer = (
     <>
+      <Show when={props.bucket?.is_git_repo && !isExternalBucket()}>
+        <button type="button" class="btn" onClick={handleExcavatorClick}>
+          <Pickaxe class="w-4 h-4 me-2" aria-hidden="true" />
+          {t("excavator.run")}
+        </button>
+      </Show>
       <Show when={!isInstalled() && props.searchBucket}>
         <button
           type="button"
@@ -320,11 +357,12 @@ function BucketInfoModal(props: BucketInfoModalProps) {
   );
 
   return (
-    <Show when={!!props.bucket || !!props.searchBucket}>
-      <Modal
-        isOpen={!!props.bucket || !!props.searchBucket}
-        onClose={props.onClose}
-        title={
+    <>
+      <Show when={!!props.bucket || !!props.searchBucket}>
+        <Modal
+          isOpen={!!props.bucket || !!props.searchBucket}
+          onClose={props.onClose}
+          title={
           <span class="flex items-center gap-2">
             {t("modal.bucket.title", { name: "" })}<span class="text-info font-mono">{props.bucket?.name || props.searchBucket?.name}</span>
           </span>
@@ -448,6 +486,40 @@ function BucketInfoModal(props: BucketInfoModalProps) {
                     </div>
                     )}
                   </Show>
+
+                  {/* 关联的 Excavator 维护仓库 / 未推送提交 */}
+                  <Show when={linkedRepo()}>
+                    {(repo) => (
+                      <div class="mt-3 rounded-lg bg-base-100 p-3 text-xs space-y-1.5">
+                        <div class="flex items-center gap-2 font-medium text-base-content/80">
+                          <Pickaxe class="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                          <span>{t("excavator.linkedRepo")}</span>
+                        </div>
+                        <p class="font-mono text-base-content/60 break-all">{repo().path}</p>
+                        <Show when={repo().ahead > 0}>
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-warning">
+                              {t("excavator.aheadCommits", { count: String(repo().ahead) })}
+                            </span>
+                            <button
+                              type="button"
+                              class="btn btn-xs btn-primary"
+                              disabled={pushing()}
+                              onClick={handlePush}
+                            >
+                              <Show
+                                when={pushing()}
+                                fallback={<CircleArrowUp class="w-3 h-3" aria-hidden="true" />}
+                              >
+                                <LoaderCircle class="w-3 h-3 animate-spin" aria-hidden="true" />
+                              </Show>
+                              {t("excavator.push")}
+                            </button>
+                          </div>
+                        </Show>
+                      </div>
+                    )}
+                  </Show>
                 </Show>
               </div>
             </div>
@@ -483,7 +555,19 @@ function BucketInfoModal(props: BucketInfoModalProps) {
           </div>
         </Show>
       </Modal>
-    </Show>
+      </Show>
+
+      <ExcavatorRunModal
+        isOpen={showExcavatorRun()}
+        repo={linkedRepo() ?? null}
+        onClose={() => setShowExcavatorRun(false)}
+      />
+      <ExcavatorUnlinkedModal
+        isOpen={showExcavatorUnlinked()}
+        bucketName={props.bucket?.name}
+        onClose={() => setShowExcavatorUnlinked(false)}
+      />
+    </>
   );
 }
 
